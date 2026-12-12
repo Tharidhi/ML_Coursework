@@ -78,3 +78,42 @@ f1_default["KNN"] = show_results("KNN (default)", knn, X_test_s)
 f1_default["LR"] = show_results("Logistic Regresso+ion (default)", lr,X_test_s)
 f1_default["RF"] = show_results("Random Forest (default)", rf,X_test)
 
+knn_grid = {"n_neighbors": [3,5,11,21,31], "weights": ["uniform", "distance"]}
+lr_grid = {"C": [0.01, 0.1, 1, 10], "class_weight": [None,"balanced"]}
+rf_grid = {"n_estimators": [100,200], "max_depth": [6,10,None], "min_samples_leaf": [1,5,10], "class_weight": [None, "balanced"]}
+
+knn_cv = GridSearchCV(KNeighborsClassifier(), knn_grid, cv = 5, scoring="f1")
+knn_cv.fit(X_train_s, Y_train)
+lr_cv = GridSearchCV(LogisticRegression(max_iter=1000),lr_grid, cv = 5, scoring="f1")
+lr_cv.fit(X_train_s, Y_train)
+rf_cv = GridSearchCV(RandomForestClassifier(random_state=42), rf_grid, cv = 5, scoring="f1")
+rf_cv.fit(X_train_s, Y_train)
+
+print("KNN best: ", knn_cv.best_params_)
+print("LR best: ", lr_cv.best_params_)
+print("RF best: ", rf_cv.best_params_)
+
+
+#results of the tuned models
+
+f1_tuned = {}
+f1_tuned["KNN"] = show_results("KNN (tuned)", knn_cv.best_estimator_, X_test_s)
+f1_tuned["LR"] = show_results("Logistic Regression (tuned)", lr_cv.best_estimator_, X_test_s)
+f1_tuned["RF"] = show_results("Random Forest (tuned)", rf_cv.best_estimator_, X_test)
+
+#comparing defualt and tuned F1 scores
+
+names = ["KNN", "LR", "RF"]
+x = np.arange(3)
+plt.bar(x - 0.2, [f1_default[n] for n in names], width=0.4, label = "Default")
+plt.bar(x + 0.2, [f1_tuned[n] for n in names], width=0.4, label = "Tuned")
+plt.xticks(x, names)
+plt.ylabel("F1 score (Churn class)")
+plt.title("Default vs Tuned Models")
+plt.legend()
+plt.show()
+
+importance = pd.Series(rf_cv.best_estimator_.feature_importances_, index=X.columns)
+importance.sort_values().tail(10).plot(kind = "barh")
+plt.title("Top 10 important features")
+plt.show()
