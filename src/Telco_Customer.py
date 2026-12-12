@@ -31,3 +31,50 @@ plt.show()
 
 data.describe()
 
+for col in ["Contarct","InternetService","PaymentMethod"]:
+    rate = data.groupby(col)["Churn"].apply(lambda s:(s == "Yes").mean()*100)
+    rate.plot(kind = "bar")
+    plt.title("Churn % by " + col)
+    plt.ylabel("churn %")
+    plt.show()
+
+Y = (data["Churn"] == "Yes".astype(int))
+X = data.drop(columns= ["Churn"])
+X = pd.get_dummies(X, drop_first= True)
+print(X.shape)
+
+
+
+#Task2
+
+X_train , X_test, Y_train, Y_test = train_test_split(X, Y, test_size=0.2, random_state=42, stratify=y)
+print(X_train.shape, X_test.shape)
+
+scaler_model = MinMaxScaler()
+X_train_s = scaler_model.fit_transform(X_train)
+X_test_s = scaler_model.transform(X_test)
+
+
+def show_results(name, model, Xte):
+    pred = model.predict(Xte)
+    print(name)
+    print("Accuracy :", round(metrics.accuracy_score(Y_test,pred), 3))
+    print("Precision :", round(metrics.precision_score(Y_test,pred), 3))
+    print("Recall :", round(metrics.recall_score(Y_test,pred), 3))
+    print("F1 :", round(metrics.f1_score(Y_test,pred), 3))
+    print(metrics.confusion_matrix(Y_test, pred))
+    return metrics.f1_score(Y_test, pred)
+
+
+knn = KNeighborsClassifier()
+knn.fit(X_train_s, Y_train)
+lr = LogisticRegression(max_iter=1000)
+lr.fit(X_train_s, Y_train)
+rf = RandomForestClassifier(random_state=42)
+rf.fit(X_train_s, Y_train)
+
+f1_default = {}
+f1_default["KNN"] = show_results("KNN (default)", knn, X_test_s)
+f1_default["LR"] = show_results("Logistic Regresso+ion (default)", lr,X_test_s)
+f1_default["RF"] = show_results("Random Forest (default)", rf,X_test)
+
