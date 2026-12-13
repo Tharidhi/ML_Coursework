@@ -101,7 +101,7 @@ f1_tuned["KNN"] = show_results("KNN (tuned)", knn_cv.best_estimator_, X_test_s)
 f1_tuned["LR"] = show_results("Logistic Regression (tuned)", lr_cv.best_estimator_, X_test_s)
 f1_tuned["RF"] = show_results("Random Forest (tuned)", rf_cv.best_estimator_, X_test)
 
-#comparing defualt and tuned F1 scores
+#comparing default and tuned F1 scores
 
 names = ["KNN", "LR", "RF"]
 x = np.arange(3)
