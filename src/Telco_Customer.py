@@ -1,5 +1,6 @@
 from cProfile import label
 from http.cookiejar import split_header_words
+from sys import audit
 
 import numpy as np
 import pandas as pd
@@ -31,23 +32,34 @@ plt.show()
 
 data.describe()
 
-for col in ["Contarct","InternetService","PaymentMethod"]:
+for col in ["Contract","InternetService","PaymentMethod"]:
     rate = data.groupby(col)["Churn"].apply(lambda s:(s == "Yes").mean()*100)
     rate.plot(kind = "bar")
     plt.title("Churn % by " + col)
     plt.ylabel("churn %")
     plt.show()
 
-Y = (data["Churn"] == "Yes".astype(int))
+for col in ["tenure","MonthlyCharges"]:
+    data.boxplot(column=col, by="Churn")
+    plt.show()
+    print(data.groupby("Churn")[["tenure","MonthlyCharges"]].mean().round(2))
+
+bands = pd.cut(data["tenure"], bins=[-1,6,12,24,48,72],labels=["0-6","7-12","13-24","25-48","49-72"])
+print((data["Churn"] == "Yes").groupby(bands, observed=False).mean().mul(100).round(1))
+
+for col in ["TechSupport", "SeniorCitizen", "gender"]:
+    print((data["Churn"]== "Yes").groupby(data[col]).mean().mul(100).round(1))
+
+
+Y = (data["Churn"] == "Yes").astype(int)
 X = data.drop(columns= ["Churn"])
 X = pd.get_dummies(X, drop_first= True)
 print(X.shape)
-
-
+print(X.corrwith(Y).sort_values().round(2))
 
 #Task2
 
-X_train , X_test, Y_train, Y_test = train_test_split(X, Y, test_size=0.2, random_state=42, stratify=y)
+X_train , X_test, Y_train, Y_test = train_test_split(X, Y, test_size=0.2, random_state=42, stratify=Y)
 print(X_train.shape, X_test.shape)
 
 scaler_model = MinMaxScaler()
@@ -56,6 +68,8 @@ X_test_s = scaler_model.transform(X_test)
 
 
 def show_results(name, model, Xte):
+    prob = model.predict_proba(Xte)[:,1]
+    print("ROC-AUC: ", round(metrics.roc_auc_score(Y_test,prob),3))
     pred = model.predict(Xte)
     print(name)
     print("Accuracy :", round(metrics.accuracy_score(Y_test,pred), 3))
@@ -100,6 +114,18 @@ f1_tuned = {}
 f1_tuned["KNN"] = show_results("KNN (tuned)", knn_cv.best_estimator_, X_test_s)
 f1_tuned["LR"] = show_results("Logistic Regression (tuned)", lr_cv.best_estimator_, X_test_s)
 f1_tuned["RF"] = show_results("Random Forest (tuned)", rf_cv.best_estimator_, X_test)
+
+audit = pd.DataFrame({"senior": X_test["SeniorCitizen"],
+                      "male": X_test["gender_Male"].astype(int),
+                      "actual": Y_test,
+                      "flagged": rf_cv.best_estimator_.predict(X_test)})
+for col in ["male", "senior"]:
+    for value, g in audit.groupby(col):
+        print(col,value, "n= ", len(g),
+              "flagged %:", round(g["flagged"].mean()*100,1),
+              "churn %:", round(g["actual"].mean()* 100, 1),
+              "false alarm %:", round(g.loc[g["actual"] == 0, "flagged"].mean()* 100,1))
+
 
 #comparing default and tuned F1 scores
 
