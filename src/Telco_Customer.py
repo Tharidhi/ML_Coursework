@@ -85,7 +85,7 @@ knn.fit(X_train_s, Y_train)
 lr = LogisticRegression(max_iter=1000)
 lr.fit(X_train_s, Y_train)
 rf = RandomForestClassifier(random_state=42)
-rf.fit(X_train_s, Y_train)
+rf.fit(X_train, Y_train)
 
 f1_default = {}
 f1_default["KNN"] = show_results("KNN (default)", knn, X_test_s)
@@ -101,7 +101,7 @@ knn_cv.fit(X_train_s, Y_train)
 lr_cv = GridSearchCV(LogisticRegression(max_iter=1000),lr_grid, cv = 5, scoring="f1")
 lr_cv.fit(X_train_s, Y_train)
 rf_cv = GridSearchCV(RandomForestClassifier(random_state=42), rf_grid, cv = 5, scoring="f1")
-rf_cv.fit(X_train_s, Y_train)
+rf_cv.fit(X_train, Y_train)
 
 print("KNN best: ", knn_cv.best_params_)
 print("LR best: ", lr_cv.best_params_)
